@@ -1,0 +1,39 @@
+# .NET / IDE build output
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+artifacts/
+.vs/
+.idea/
+*.user
+*.suo
+*.exe
+*.dll
+*.pdb
+*.zip
+# Local network data (never commit real inventories or logs)
+*.csv
+*.log
+*.json
+*.pcap
+*.pcapng
+*.etl
+*.evtx
+*.xml
+*.xlsx
+*.txt
+profiles/
+projects/
+inventories/
+snapshots/
+logs/
+local-data/
+# Secrets / signing
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+# Explicit tracked config exceptions, if added later
+!global.json
