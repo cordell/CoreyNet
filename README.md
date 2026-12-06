@@ -1,12 +1,12 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.2**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.3**.
 
 ## Features
 
-- Local IPv4 subnet scanning with ARP, ICMP, TCP, DNS, NetBIOS, mDNS and SSDP discovery; optional deep lookup, ARP retries and port scanning.
+- Local IPv4 subnet scanning with ARP, ICMP, TCP, DNS, NetBIOS, mDNS and SSDP discovery; optional deep lookup, extra ARP sweep and port scanning. Automatic targeted verification retries observed, unconfirmed devices with ICMP and TCP; fresh Windows neighbor resolution is attempted for eligible local IPv4 cache entries.
 - Offline MAC vendor lookup (optional IEEE MA-L registry), device identification, aliases, filtering and CSV export.
-- Live results, evidence and reachability states, configurable temporary retention and visibility filters. Cache observations are not proof of live connectivity.
+- Live results, evidence and reachability states, configurable temporary retention and visibility filters. Online indicates an IP-layer response or the local adapter. ARP reachable indicates fresh link-layer resolution (proxy ARP is possible), not IP-layer connectivity. Cached observations are not proof of live connectivity. The targeted Windows API flushes only the matching neighbor entry; it skips gateways and permanent/unknown neighbor entries. Permission or API failures leave the result unconfirmed.
 - Independent Ethernet-first static/DHCP profile manager; optional elevation, confirmation and Windows Settings fallback when disconnected.
 - ICMP monitoring with latency, loss, dropout statistics and exportable event logs.
 - Local project inventories, comparisons, basic IPv4 planning and network diagnostics.
@@ -32,6 +32,6 @@ No telemetry or cloud dependency is implemented. Preferences, saved IP profiles 
 
 ## Status
 
-Development preview: v0.8.2 compiled and its corrected retention behavior was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
+Development preview: v0.8.3 introduces targeted discovery verification; real Windows network behavior and standard-user ARP resolution still require field testing. The preceding v0.8.2 retention correction was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
 
 See [development history](CHANGELOG.md) for implementation notes and limitations. Licensed under the [MIT License](LICENSE).

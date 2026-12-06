@@ -2,6 +2,13 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.3 — discovery reliability
+- Automatic bounded verification of observed unconfirmed devices, after the fast discovery and identity passes: 1600 ms ICMP retry, TCP probes with 1400 ms timeouts (refusals indicate a response but never an open port).
+- Uses Windows ResolveIpNetEntry2 for fresh local IPv4 neighbor resolution on eligible known-MAC rows, scoped to the chosen interface. Skips gateways, permanent/unknown entries, and off-link addresses; no whole-table flush. Failed/unavailable verification does not imply online status.
+- Separate ARP reachable status, evidence, color and count. It is distinct from IP reachability (including possible proxy ARP), and fresh resolution renews retention age. Existing cached observations remain separate.
+- Extra ARP sweep remains optional for unknown IP addresses. Last-known model/type retained with a label only for matching MACs; changed MAC clears inherited identity.
+- Field validation pending: repeat scans on a non-ICMP IoT device and an intermittent ICMP responder; compare fresh ARP, IP responses, cached rows, timing, standard-user behavior and network changes. CI verifies compilation, not network behavior.
+
 A local-first AV commissioning scanner. This is an initial source build, not a validated production release. No Windows compiler or test network was available in the authoring environment.
 
 ## Build on Windows

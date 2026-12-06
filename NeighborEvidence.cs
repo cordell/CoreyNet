@@ -16,6 +16,37 @@ public static partial class Net {
  }
  [DllImport("iphlpapi.dll",ExactSpelling=true)] static extern uint GetIpNetTable2(ushort family,out IntPtr table);
  [DllImport("iphlpapi.dll",ExactSpelling=true)] static extern void FreeMibTable(IntPtr table);
+ [DllImport("iphlpapi.dll",ExactSpelling=true)] static extern uint ResolveIpNetEntry2(IntPtr row,IntPtr sourceAddress);
+ // ResolveIpNetEntry2 explicitly flushes the matching interface/neighbor entry,
+ // unlike a cache lookup. Never flush the whole table, static entries or gateways.
+ public static HashSet<string> Gateways(Adapter a){
+  try{return NetworkInterface.GetAllNetworkInterfaces().First(n=>n.Id==a.Id).GetIPProperties().GatewayAddresses.Where(g=>g.Address.AddressFamily==AddressFamily.InterNetwork).Select(g=>g.Address.ToString()).ToHashSet();}
+  catch{return new HashSet<string>();}
+ }
+ public static (string MAC,string State,uint Error) FreshArp(string ip,Adapter a){
+  IntPtr row=IntPtr.Zero,source=IntPtr.Zero;
+  try{
+   var target=IPAddress.Parse(ip);var local=IPAddress.Parse(a.IP);
+   if(target.AddressFamily!=AddressFamily.InterNetwork||local.AddressFamily!=AddressFamily.InterNetwork||ip==a.IP||(Num(ip)&Num(a.Mask))!=(Num(a.IP)&Num(a.Mask)))return ("","",87);
+   var nic=NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n=>n.Id==a.Id);
+   var props=nic?.GetIPProperties();int? index=props?.GetIPv4Properties()?.Index;
+   if(index==null||props==null||nic?.OperationalStatus!=OperationalStatus.Up||!props.UnicastAddresses.Any(x=>x.Address.Equals(local))||props.GatewayAddresses.Any(g=>g.Address.Equals(target)))return ("","",87);
+   // Recheck immediately before resolving so a static/unknown entry is never deliberately flushed.
+   if(!NeighborStates(a).TryGetValue(ip,out var before)||before.State is "Permanent" or "Unknown"||!ValidMac(before.MAC))return ("","",87);
+   row=Marshal.AllocHGlobal(88);source=Marshal.AllocHGlobal(28);
+   Marshal.Copy(new byte[88],0,row,88);Marshal.Copy(new byte[28],0,source,28);
+   Marshal.WriteInt16(row,0,2);Marshal.WriteInt32(row,4,BitConverter.ToInt32(target.GetAddressBytes()));Marshal.WriteInt32(row,28,index.Value);
+   Marshal.WriteInt16(source,0,2);Marshal.WriteInt32(source,4,BitConverter.ToInt32(local.GetAddressBytes()));
+   uint rc=ResolveIpNetEntry2(row,source);if(rc!=0)return ("","",rc);
+   if(Marshal.ReadInt32(row,72)!=6||Marshal.ReadInt32(row,28)!=index.Value)return ("","",13);
+   byte[] mac=new byte[6];Marshal.Copy(IntPtr.Add(row,40),mac,0,6);
+   if(!ValidMac(mac))return ("","",13);
+   int state=Marshal.ReadInt32(row,76);
+   return (string.Join(":",mac.Select(x=>x.ToString("X2"))),NeighborStateName(state),0);
+  }catch{return ("","",uint.MaxValue);}
+  finally{if(row!=IntPtr.Zero)Marshal.FreeHGlobal(row);if(source!=IntPtr.Zero)Marshal.FreeHGlobal(source);}
+ }
+ static string NeighborStateName(int state)=>state switch{0=>"Unreachable",1=>"Incomplete",2=>"Probe",3=>"Delay",4=>"Stale",5=>"Reachable",6=>"Permanent",_=>"Unknown"};
  internal static bool ValidMac(byte[] mac)=>mac.Length==6&&mac.Any(x=>x!=0)&&mac.Any(x=>x!=255)&&(mac[0]&1)==0;
  internal static bool ValidMac(string mac){try{return ValidMac(Convert.FromHexString(mac.Replace(":","").Replace("-","")));}catch{return false;}}
  public static Dictionary<string,NeighborObservation> NeighborStates(Adapter a){
@@ -29,7 +60,7 @@ public static partial class Net {
     var ptr=IntPtr.Add(table,checked(8+i*Marshal.SizeOf<NativeNeighbor>()));var row=Marshal.PtrToStructure<NativeNeighbor>(ptr);
     if(row.Family!=2||row.InterfaceIndex!=(uint)index.Value)continue;
     string ip=new IPAddress(BitConverter.GetBytes(row.IPv4)).ToString();
-    string state=row.State switch{0=>"Unreachable",1=>"Incomplete",2=>"Probe",3=>"Delay",4=>"Stale",5=>"Reachable",6=>"Permanent",_=>"Unknown"};
+    string state=NeighborStateName(row.State);
     string mac="";if(row.AddressLength==6){byte[] b=new byte[6];Marshal.Copy(IntPtr.Add(ptr,40),b,0,6);if(ValidMac(b))mac=string.Join(":",b.Select(x=>x.ToString("X2")));}
     result[ip]=new(mac,state);
    }

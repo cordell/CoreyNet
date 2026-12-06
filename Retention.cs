@@ -23,7 +23,7 @@ public partial class MainWindow {
   if(confirmed)age=(age.first,now);ages[key]=age;d.FirstObserved=age.first;d.LastConfirmed=age.confirmed;
  }
  bool AgeLimitReached(Device d){
-  if(d.Status=="Online"||IsSaved(d))return false;
+  if(d.Status=="Online"||d.Status=="ARP reachable"||IsSaved(d))return false;
   int minutes=RetentionMinutes();if(minutes<0)return false;
   // Next scan expires absent history, never a row reported by this scan.
   if(minutes==0)return !currentObservations.Contains(d);
@@ -49,7 +49,7 @@ public partial class MainWindow {
  void PruneTemporary(){if(CollectionViewSource.GetDefaultView(devices) is System.ComponentModel.IEditableCollectionView e&&(e.IsEditingItem||e.IsAddingNew))return;var expired=devices.Where(ExpiredHistory).ToArray();foreach(var d in expired)devices.Remove(d);var agedNow=devices.Where(AgedCurrent).ToHashSet();bool changed=!agedObservations.SetEquals(agedNow);UpdateAgeLabels();if(expired.Length>0||changed)RefreshVisibility();}
  static IValueConverter StatusColor(bool dark)=>new StatusBrush(dark);
  sealed class StatusBrush(bool dark):IValueConverter {
-  public object Convert(object value,Type targetType,object parameter,System.Globalization.CultureInfo culture)=>B((value as string) switch{"Online"=>dark?"#86EFAC":"#146534","Cached"=>dark?"#FCD34D":"#805600","Unreachable"=>dark?"#FCA5A5":"#A32020","Previously seen"=>dark?"#AABBCD":"#586D80",_=>dark?"#F5F1E8":"#182C3D"});
+  public object Convert(object value,Type targetType,object parameter,System.Globalization.CultureInfo culture)=>B((value as string) switch{"Online"=>dark?"#86EFAC":"#146534","ARP reachable"=>dark?"#67E8F9":"#075985","Cached"=>dark?"#FCD34D":"#805600","Unreachable"=>dark?"#FCA5A5":"#A32020","Previously seen"=>dark?"#AABBCD":"#586D80",_=>dark?"#F5F1E8":"#182C3D"});
   public object ConvertBack(object value,Type targetType,object parameter,System.Globalization.CultureInfo culture)=>Binding.DoNothing;
  }
 }

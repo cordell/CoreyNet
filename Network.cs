@@ -71,6 +71,24 @@ public static partial class Net {
   var ping=PingIP(ip,850);var tcp=Task.WhenAll(new[]{80,443}.Select(p=>Port(ip,p,a.IP,ct)));await Task.WhenAll(ping,tcp);ct.ThrowIfCancellationRequested();var ms=ping.Result;bool reachable=tcp.Result.Any(x=>x);if(!ms.HasValue&&!reachable)return null;
   return new Device{IP=ip,Ping=ms.HasValue?$"{ms} ms":"—",Status="Online",Evidence=ms.HasValue?"ICMP":"TCP"};
  }
+ public record Verification(long? Ping,string Evidence,string MAC,string NeighborState,bool ArpAttempted,uint ArpError);
+ // A refusal is a network response, not an open port. Keep the port scanner unchanged.
+ static async Task<string> VerifyTcp(string ip,int port,string source,CancellationToken ct){
+  try{using var client=new TcpClient(new IPEndPoint(IPAddress.Parse(source),0));using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(1400);await client.ConnectAsync(IPAddress.Parse(ip),port,timeout.Token);return "TCP response";}
+  catch(SocketException e) when(e.SocketErrorCode==SocketError.ConnectionRefused){return "TCP refused (response)";}
+  catch{return "";}
+ }
+ public static async Task<Verification> Verify(string ip,Adapter a,bool freshArp,CancellationToken ct){
+  ct.ThrowIfCancellationRequested();
+  var ping=PingIP(ip,1600);var tcp=Task.WhenAll(new[]{80,443}.Select(p=>VerifyTcp(ip,p,a.IP,ct)));
+  await Task.WhenAll(ping,tcp);ct.ThrowIfCancellationRequested();
+  if(ping.Result is long ms)return new(ms,"ICMP retry","","",false,0);
+  var response=tcp.Result.FirstOrDefault(x=>x=="TCP response")??tcp.Result.FirstOrDefault(x=>x!="");
+  if(response!=null)return new(null,response,"","",false,0);
+  if(!freshArp)return new(null,"","","",false,0);
+  var arp=await Task.Run(()=>FreshArp(ip,a),ct);ct.ThrowIfCancellationRequested();
+  return new(null,"",arp.MAC,arp.State,true,arp.Error);
+ }
  public static async Task<Device> Identify(Device d,Adapter a,bool deep,bool ports,CancellationToken ct,int[]? selectedPorts=null){
   var dns=Reverse(d.IP);var nb=deep?Nbns(d.IP,a.IP,ct):Task.FromResult("");var md=deep?Mdns(d.IP,a.IP,ct):Task.FromResult("");
   var checks=selectedPorts??new[]{80,443,22,23,445,554,8080,8443,1702,2202,41794};
