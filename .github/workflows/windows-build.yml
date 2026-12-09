@@ -11,8 +11,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
       - name: Publish Windows x64 executable
@@ -21,14 +23,31 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path publish/CoreyNet.exe)) { throw 'CoreyNet.exe was not produced.' }
-          Get-FileHash publish/CoreyNet.exe -Algorithm SHA256 | Format-List
+          $hash = (Get-FileHash publish/CoreyNet.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CoreyNet.exe" | Set-Content publish/SHA256SUMS.txt -Encoding ascii
+          $commit = (git rev-parse HEAD).Trim()
+          $sdk = (dotnet --version).Trim()
+          [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            commit = $commit
+            workflow_run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            run_attempt = $env:GITHUB_RUN_ATTEMPT
+            sdk = $sdk
+            target = 'win-x64'
+            configuration = 'Release'
+            sha256 = $hash
+          } | ConvertTo-Json | Set-Content publish/BUILD-INFO.json -Encoding utf8
+          "CoreyNet.exe SHA-256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "Source commit: $commit" | Add-Content $env:GITHUB_STEP_SUMMARY
           Copy-Item LICENSE publish/LICENSE
       - name: Upload portable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: CoreyNet-win-x64
           path: |
             publish/CoreyNet.exe
             publish/LICENSE
+            publish/SHA256SUMS.txt
+            publish/BUILD-INFO.json
           if-no-files-found: error
           retention-days: 14

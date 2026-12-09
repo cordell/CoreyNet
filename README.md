@@ -22,6 +22,18 @@ dotnet publish CoreyNet.csproj -c Release -r win-x64 --self-contained true -p:Pu
 
 Launch `publish/CoreyNet.exe`. The self-contained Windows x64 executable does not require a separate runtime installation. The build may need internet access for NuGet restore. GitHub Actions also builds the executable and uploads it as a workflow artifact. Artifacts are unsigned; follow your organization's software approval requirements.
 
+### Verify a downloaded build
+
+The Windows build workflow publishes the executable, MIT license, `SHA256SUMS.txt` and `BUILD-INFO.json` together. The executable's SHA-256 digest and source commit also appear in the corresponding GitHub Actions run summary.
+
+After extracting the artifact, open PowerShell in that folder and run:
+
+```powershell
+Get-FileHash .\CoreyNet.exe -Algorithm SHA256
+```
+
+Compare the result with the digest in the original GitHub Actions run summary and `SHA256SUMS.txt` (hex letter case is immaterial). `BUILD-INFO.json` identifies the source commit, SDK and workflow run. These files support integrity and traceability; they are not a digital signature, independent security certification or corporate authorization. Do not bypass security controls. Obtain approval for use on managed devices and authorized networks.
+
 ## Optional offline vendor database
 
 Run `Update-Vendors.ps1` from the source directory if allowed by your organization, then build, or use an existing compatible `oui.csv` in `%LOCALAPPDATA%\CoreyNet`. The registry is not included in this repository. No vendor requests occur during scanning. MAC vendor names can identify a component manufacturer rather than the actual device brand.

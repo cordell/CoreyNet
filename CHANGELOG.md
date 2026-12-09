@@ -2,6 +2,10 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## Build pipeline — integrity metadata
+- Windows artifacts include an executable SHA-256 checksum and source commit/SDK/run metadata; the digest is also recorded in the Actions summary.
+- Updated checkout, setup-dotnet and upload-artifact to Node.js 24-based major versions; checkout does not persist credentials. No scanner behavior or application version change.
+
 ## v0.8.3 — discovery reliability
 - Automatic bounded verification of observed unconfirmed devices, after the fast discovery and identity passes: 1600 ms ICMP retry, TCP probes with 1400 ms timeouts (refusals indicate a response but never an open port).
 - Uses Windows ResolveIpNetEntry2 for fresh local IPv4 neighbor resolution on eligible known-MAC rows, scoped to the chosen interface. Skips gateways, permanent/unknown entries, and off-link addresses; no whole-table flush. Failed/unavailable verification does not imply online status.
