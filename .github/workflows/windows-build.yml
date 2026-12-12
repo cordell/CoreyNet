@@ -23,7 +23,9 @@ jobs:
           $rows = @(Get-Content Assets/ieee-oui.csv -Encoding UTF8)
           $keys = @($rows | ForEach-Object { ($_ -split ',', 2)[0] })
           if ($rows.Count -lt 50000 -or ($keys | Sort-Object -Unique).Count -ne $rows.Count) { throw 'Vendor registry is incomplete or has duplicate prefixes.' }
-          if (@($rows | Where-Object { $_ -notmatch '^(?:[0-9A-F]{6}|[0-9A-F]{7}|[0-9A-F]{9}),.+
+          if (@($rows | Where-Object { $_ -notmatch '^(?:[0-9A-F]{6}|[0-9A-F]{7}|[0-9A-F]{9}),.+$' }).Count -ne 0) { throw 'Invalid vendor registry row.' }
+          "Bundled vendor prefixes: $($rows.Count)" | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: Publish Windows x64 executable
         run: dotnet publish CoreyNet.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
       - name: Verify executable
         shell: pwsh
@@ -55,42 +57,6 @@ jobs:
             publish/CoreyNet.exe
             publish/LICENSE
             publish/VENDOR-DATA.md
-            publish/SHA256SUMS.txt
-            publish/BUILD-INFO.json
-          if-no-files-found: error
-          retention-days: 14
- }).Count -ne 0) { throw 'Invalid vendor registry row.' }
-          "Bundled vendor prefixes: $($rows.Count)" | Add-Content $env:GITHUB_STEP_SUMMARY
-      - name: Publish Windows x64 executable
-        run: dotnet publish CoreyNet.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-      - name: Verify executable
-        shell: pwsh
-        run: |
-          if (-not (Test-Path publish/CoreyNet.exe)) { throw 'CoreyNet.exe was not produced.' }
-          $hash = (Get-FileHash publish/CoreyNet.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  CoreyNet.exe" | Set-Content publish/SHA256SUMS.txt -Encoding ascii
-          $commit = (git rev-parse HEAD).Trim()
-          $sdk = (dotnet --version).Trim()
-          [ordered]@{
-            repository = $env:GITHUB_REPOSITORY
-            commit = $commit
-            workflow_run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-            run_attempt = $env:GITHUB_RUN_ATTEMPT
-            sdk = $sdk
-            target = 'win-x64'
-            configuration = 'Release'
-            sha256 = $hash
-          } | ConvertTo-Json | Set-Content publish/BUILD-INFO.json -Encoding utf8
-          "CoreyNet.exe SHA-256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
-          "Source commit: $commit" | Add-Content $env:GITHUB_STEP_SUMMARY
-          Copy-Item LICENSE publish/LICENSE
-      - name: Upload portable build
-        uses: actions/upload-artifact@v6
-        with:
-          name: CoreyNet-win-x64
-          path: |
-            publish/CoreyNet.exe
-            publish/LICENSE
             publish/SHA256SUMS.txt
             publish/BUILD-INFO.json
           if-no-files-found: error
