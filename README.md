@@ -1,16 +1,30 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.3**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.4**.
 
 ## Features
 
 - Local IPv4 subnet scanning with ARP, ICMP, TCP, DNS, NetBIOS, mDNS and SSDP discovery; optional deep lookup, extra ARP sweep and port scanning. Automatic targeted verification retries observed, unconfirmed devices with ICMP and TCP; fresh Windows neighbor resolution is attempted for eligible local IPv4 cache entries.
+- Optional **Check duplicate IPs**: three fresh Windows ARP resolutions per eligible discovered device, with distinct MAC evidence, vendor labels, red conflict highlighting and CSV export. Off by default; no packet capture driver, no profile changes.
 - Offline MAC vendor lookup (optional IEEE MA-L registry), device identification, aliases, filtering and CSV export.
 - Live results, evidence and reachability states, configurable temporary retention and visibility filters. Online indicates an IP-layer response or the local adapter. ARP reachable indicates fresh link-layer resolution (proxy ARP is possible), not IP-layer connectivity. Cached observations are not proof of live connectivity. The targeted Windows API flushes only the matching neighbor entry; it skips gateways and permanent/unknown neighbor entries. Permission or API failures leave the result unconfirmed.
 - Independent Ethernet-first static/DHCP profile manager; optional elevation, confirmation and Windows Settings fallback when disconnected.
 - ICMP monitoring with latency, loss, dropout statistics and exportable event logs.
 - Local project inventories, comparisons, basic IPv4 planning and network diagnostics.
 - Blue-gray/light themes, adjustable text and saved column layouts.
+
+## Duplicate IP checks
+
+Enable **Check duplicate IPs** before a scan. The extra verification stage runs only for observed dynamic neighbors on the selected local subnet. It uses the existing Windows neighbor-resolution API, which refreshes the selected entry, not the entire ARP table. Local addresses, default gateways and permanent/unknown neighbor entries are excluded.
+
+- **Possible conflict**: at least two distinct MAC addresses returned by fresh resolutions in the same verification pass.
+- **MAC changed**: one freshly resolved MAC differs from an earlier scan mapping; the earlier mapping may have been stale.
+- **No conflict observed**: all three attempts succeeded with one MAC. This does not certify that the IP is unique.
+- **Incomplete / Not checked**: verification failed in part or the neighbor was excluded.
+
+Conflict status is separate from device reachability. Multiple MACs may also arise from failover, proxy ARP, or changing network topology. Windows normally retains a single neighbor mapping, so repeated resolution can miss duplicate devices. Verification may add scan time, and refreshes individual dynamic neighbor entries; test only on authorized networks.
+
+See [roadmap](ROADMAP.md) for deferred profile protection.
 
 ## Build
 
@@ -44,6 +58,6 @@ No telemetry or cloud dependency is implemented. Preferences, saved IP profiles 
 
 ## Status
 
-Development preview: v0.8.3 introduces targeted discovery verification; real Windows network behavior and standard-user ARP resolution still require field testing. The preceding v0.8.2 retention correction was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
+Development preview: v0.8.4 adds optional duplicate-IP verification. Conflict detection requires controlled field testing with two devices sharing an IP. The v0.8.3 discovery engine remains unchanged. The preceding v0.8.2 retention correction was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
 
 See [development history](CHANGELOG.md) for implementation notes and limitations. Licensed under the [MIT License](LICENSE).

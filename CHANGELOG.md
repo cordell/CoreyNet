@@ -2,6 +2,13 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.4 — optional duplicate IP detection
+- Optional, default-off repeat fresh ARP resolution of observed dynamic neighbors, three attempts per eligible IP with eight concurrent targets.
+- Separate IP conflict and evidence columns, MAC/vendor observations, red possible-conflict highlighting, filtering, clipboard and CSV export. A single changed MAC is marked separately; skipped/incomplete checks are visible.
+- Ordinary scanner discovery and IP profile behavior are unchanged. No packet capture driver or automatic address changes.
+- Deferred cross-subnet profile conflict protection documented in ROADMAP.md pending IT approval.
+- Field test pending: controlled duplicate IP on an isolated authorized VLAN, non-conflicting devices, skipped gateway, failed probes, scan timing and normal-user operation.
+
 ## Build pipeline — integrity metadata
 - Windows artifacts include an executable SHA-256 checksum and source commit/SDK/run metadata; the digest is also recorded in the Actions summary.
 - Updated checkout, setup-dotnet and upload-artifact to Node.js 24-based major versions; checkout does not persist credentials. No scanner behavior or application version change.

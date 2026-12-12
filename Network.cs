@@ -22,6 +22,8 @@ public class Device : System.ComponentModel.INotifyPropertyChanged {
  string _Notes=""; public string Notes {get=>_Notes;set=>Set(ref _Notes,value);}
  string _Status="Online"; public string Status {get=>_Status;set=>Set(ref _Status,value);}
  string _Evidence=""; public string Evidence {get=>_Evidence;set=>Set(ref _Evidence,value);}
+ string _ConflictStatus=""; public string ConflictStatus {get=>_ConflictStatus;set=>Set(ref _ConflictStatus,value);}
+ string _ConflictEvidence=""; public string ConflictEvidence {get=>_ConflictEvidence;set=>Set(ref _ConflictEvidence,value);}
  string _DeviceType=""; public string DeviceType {get=>_DeviceType;set=>Set(ref _DeviceType,value);}
  string _Model=""; public string Model {get=>_Model;set=>Set(ref _Model,value);}
  DateTimeOffset? _lastConfirmed; public DateTimeOffset? LastConfirmed {get=>_lastConfirmed;set{if(_lastConfirmed==value)return;_lastConfirmed=value;PropertyChanged?.Invoke(this,new System.ComponentModel.PropertyChangedEventArgs(nameof(LastSeen)));}}

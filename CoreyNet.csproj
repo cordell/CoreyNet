@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>CoreyNet</AssemblyName><Version>0.8.3</Version><StartupObject>CoreyNet.App</StartupObject>
+    <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>CoreyNet</AssemblyName><Version>0.8.4</Version><StartupObject>CoreyNet.App</StartupObject>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="oui.csv" LogicalName="CoreyNet.oui.csv" Condition="Exists('oui.csv')" /></ItemGroup>
 </Project>
