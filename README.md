@@ -1,6 +1,6 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.5**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.6**.
 
 ## Features
 
@@ -13,6 +13,10 @@ A local-first Windows network toolkit for professional AV commissioning. Built w
 - Local project inventories, comparisons, basic IPv4 planning and network diagnostics.
 - Read-only selected adapter link speed in the title bar, refreshed using local Windows interface information (not an internet speed test).
 - Blue-gray/light themes, adjustable text and saved column layouts.
+
+## Local device identification
+
+Deep hostname lookup also retains distinct SSDP service responses (up to 32 per peer across the existing two searches), parses the root device and embedded UPnP device descriptions, and retains manufacturer, model, friendly name and service evidence. Device manufacturer is separate from MAC vendor. Device type heuristics are explicitly labeled inferred; standard advertised roles are reported as roles, not guaranteed physical product types. Conflicting evidence can leave the type unknown. Right-click Copy identity evidence for inspection. At most one same-peer, on-subnet HTTP description GET is made per discovered device, using the existing time and size bounds. No new discovery requests, cloud identification, telemetry or dependencies were introduced. DNS-SD service browsing is deferred. Identity strings are untrusted device-supplied evidence, not authenticated manufacturer claims.
 
 ## Duplicate IP checks
 

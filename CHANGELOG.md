@@ -2,6 +2,12 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.6 - local device identity (development candidate)
+- Preserve distinct SSDP advertisements from both existing searches; retain UPnP manufacturer, model, friendly name, nested device and service evidence.
+- Separate advertised device manufacturer from MAC assignee; evidence-priority classifier distinguishes media renderer from TV and labels heuristics inferred.
+- Add identity evidence clipboard action, manufacturer CSV and filtering. No additional probe budget, cloud access or new dependency.
+- Pending local build, fixture tests and controlled network regression testing before publication.
+
 ## v0.8.5 — bundled offline vendor database
 - Embedded the verified 54,750-prefix IEEE snapshot (MA-L 40,677; MA-M 6,729; MA-S 7,344) as a required build resource. New installations have vendor identification without a separate registry download.
 - Retained optional local/portable overrides; updater writes only the per-user registry. Source attribution and checksum are documented in VENDOR-DATA.md and included in CI artifacts.

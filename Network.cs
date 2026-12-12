@@ -26,6 +26,7 @@ public class Device : System.ComponentModel.INotifyPropertyChanged {
  string _ConflictEvidence=""; public string ConflictEvidence {get=>_ConflictEvidence;set=>Set(ref _ConflictEvidence,value);}
  string _DeviceType=""; public string DeviceType {get=>_DeviceType;set=>Set(ref _DeviceType,value);}
  string _Model=""; public string Model {get=>_Model;set=>Set(ref _Model,value);}
+ string _Manufacturer=""; public string Manufacturer {get=>_Manufacturer;set=>Set(ref _Manufacturer,value);}
  DateTimeOffset? _lastConfirmed; public DateTimeOffset? LastConfirmed {get=>_lastConfirmed;set{if(_lastConfirmed==value)return;_lastConfirmed=value;PropertyChanged?.Invoke(this,new System.ComponentModel.PropertyChangedEventArgs(nameof(LastSeen)));}}
  public DateTimeOffset? FirstObserved {get;set;}
  string _retentionState=""; public string RetentionState {get=>_retentionState;set=>Set(ref _retentionState,value);}
@@ -103,11 +104,11 @@ public static partial class Net {
  }
  // One subnet-wide SSDP request, not one broadcast per IP. Use only names actually
  // advertised by the responding address; never fetch arbitrary LOCATION URLs.
- public static async Task<Dictionary<string,Advertisement>> Ssdp(Adapter a,CancellationToken ct){
-  var names=new Dictionary<string,Advertisement>();try{using var u=new UdpClient(new IPEndPoint(IPAddress.Parse(a.IP),0));u.Client.SetSocketOption(SocketOptionLevel.IP,SocketOptionName.MulticastInterface,IPAddress.Parse(a.IP).GetAddressBytes());
+ public static async Task<Dictionary<string,AdvertisementSet>> Ssdp(Adapter a,CancellationToken ct){
+  var names=new Dictionary<string,AdvertisementSet>();try{using var u=new UdpClient(new IPEndPoint(IPAddress.Parse(a.IP),0));u.Client.SetSocketOption(SocketOptionLevel.IP,SocketOptionName.MulticastInterface,IPAddress.Parse(a.IP).GetAddressBytes());
   var q=Encoding.ASCII.GetBytes("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: ssdp:all\r\n\r\n");
   await u.SendAsync(q,q.Length,new IPEndPoint(IPAddress.Parse("239.255.255.250"),1900));using var t=CancellationTokenSource.CreateLinkedTokenSource(ct);t.CancelAfter(3500);
-  while(!t.IsCancellationRequested){var r=await u.ReceiveAsync(t.Token);string ip=r.RemoteEndPoint.Address.ToString();if((Num(ip)&Num(a.Mask))!=(Num(a.IP)&Num(a.Mask)))continue;var lines=Encoding.ASCII.GetString(r.Buffer).Split("\r\n");if(lines.Length==0||!lines[0].StartsWith("HTTP/1.1 200",StringComparison.OrdinalIgnoreCase))continue;string server=lines.FirstOrDefault(l=>l.StartsWith("SERVER:",StringComparison.OrdinalIgnoreCase))??"";string location=lines.FirstOrDefault(l=>l.StartsWith("LOCATION:",StringComparison.OrdinalIgnoreCase))??"";string st=lines.FirstOrDefault(l=>l.StartsWith("ST:",StringComparison.OrdinalIgnoreCase))??"";string text=server.Length>7?server[7..].Trim():st.Length>3?st[3..].Trim():"";if(text!=""||location.Length>9){if(!names.TryGetValue(ip,out var prior)||prior.Location==""||location.Length>9)names[ip]=new Advertisement(text,location.Length>9?location[9..].Trim():prior?.Location??"");}}
+  while(!t.IsCancellationRequested){var r=await u.ReceiveAsync(t.Token);string ip=r.RemoteEndPoint.Address.ToString();if((Num(ip)&Num(a.Mask))!=(Num(a.IP)&Num(a.Mask)))continue;var ad=DeviceIdentity.ParseAdvertisement(Encoding.ASCII.GetString(r.Buffer));if(ad==null)continue;if(!names.TryGetValue(ip,out var set)){set=new AdvertisementSet();names[ip]=set;}set.Add(ad);}
   }catch{}return names;
  }
  static readonly Lazy<Dictionary<string,string>> vendors=new(LoadVendors);
