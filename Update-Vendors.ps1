@@ -33,6 +33,5 @@ try {
   }
   New-Item -ItemType Directory -Force -Path $local | Out-Null
   Save-Registry (Join-Path $local 'oui.csv') ($all.ToArray())
-  Save-Registry (Join-Path $PSScriptRoot 'oui.csv') ($all.ToArray())
-  Write-Host "Saved $($all.Count) IEEE prefixes. Restart CoreyNet to reload; rebuild only to embed the registry."
+  Write-Host "Saved $($all.Count) IEEE prefixes. Restart CoreyNet to reload the local override. The bundled registry is unchanged."
 } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }

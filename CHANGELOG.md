@@ -2,6 +2,11 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.5 — bundled offline vendor database
+- Embedded the verified 54,750-prefix IEEE snapshot (MA-L 40,677; MA-M 6,729; MA-S 7,344) as a required build resource. New installations have vendor identification without a separate registry download.
+- Retained optional local/portable overrides; updater writes only the per-user registry. Source attribution and checksum are documented in VENDOR-DATA.md and included in CI artifacts.
+- No changes to scanning, profiles or network traffic. Application version remains 0.8.5.
+
 ## v0.8.5 — offline vendor accuracy and adapter link status
 - IEEE MA-L, MA-M and MA-S registry updater; validates all three downloads before writing the combined registry. Longest-prefix lookup (36, 28, 24 bits); compatible with existing six-digit files. Local registry takes precedence, no online lookup while scanning.
 - Title bar shows the selected scanner adapter and Windows-reported link speed, refreshed on selection and the existing local status timer. Read-only; no adapter settings changed and no throughput test.

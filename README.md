@@ -6,7 +6,7 @@ A local-first Windows network toolkit for professional AV commissioning. Built w
 
 - Local IPv4 subnet scanning with ARP, ICMP, TCP, DNS, NetBIOS, mDNS and SSDP discovery; optional deep lookup, extra ARP sweep and port scanning. Automatic targeted verification retries observed, unconfirmed devices with ICMP and TCP; fresh Windows neighbor resolution is attempted for eligible local IPv4 cache entries.
 - Optional **Check duplicate IPs**: three fresh Windows ARP resolutions per eligible discovered device, with distinct MAC evidence, vendor labels, red conflict highlighting and CSV export. Off by default; no packet capture driver, no profile changes.
-- Offline MAC vendor lookup (optional IEEE MA-L, MA-M and MA-S registries; longest-prefix match), device identification, aliases, filtering and CSV export.
+- Offline MAC vendor lookup (bundled IEEE MA-L, MA-M and MA-S registries; longest-prefix match), device identification, aliases, filtering and CSV export.
 - Live results, evidence and reachability states, configurable temporary retention and visibility filters. Online indicates an IP-layer response or the local adapter. ARP reachable indicates fresh link-layer resolution (proxy ARP is possible), not IP-layer connectivity. Cached observations are not proof of live connectivity. The targeted Windows API flushes only the matching neighbor entry; it skips gateways and permanent/unknown neighbor entries. Permission or API failures leave the result unconfirmed.
 - Independent Ethernet-first static/DHCP profile manager; optional elevation, confirmation and Windows Settings fallback when disconnected.
 - ICMP monitoring with latency, loss, dropout statistics and exportable event logs.
@@ -49,11 +49,13 @@ Get-FileHash .\CoreyNet.exe -Algorithm SHA256
 
 Compare the result with the digest in the original GitHub Actions run summary and `SHA256SUMS.txt` (hex letter case is immaterial). `BUILD-INFO.json` identifies the source commit, SDK and workflow run. These files support integrity and traceability; they are not a digital signature, independent security certification or corporate authorization. Do not bypass security controls. Obtain approval for use on managed devices and authorized networks.
 
-## Optional offline vendor database
+## Offline vendor database
 
-Run `Update-Vendors.ps1` from the source directory if allowed by your organization. It downloads the three public IEEE MAC registries (24-, 28- and 36-bit prefixes), validates them before replacing the local database, and saves a build-directory copy for optional embedding. Restart CoreyNet to reload the database; rebuilding is not necessary for the local update. Existing six-digit `oui.csv` files remain compatible. The most specific registered prefix wins. Locally administered MAC addresses remain labeled as such.
+Every build includes the bundled IEEE registry snapshot in [Assets/ieee-oui.csv](Assets/ieee-oui.csv): 54,750 unique prefixes across MA-L, MA-M and MA-S. No separate download or online vendor lookup is required. See [vendor data provenance](VENDOR-DATA.md) for source attribution, counts and checksum.
 
-Registry files are not distributed in this repository. No vendor requests occur during scanning. A MAC vendor is the address-block assignee, not necessarily the device brand (for example, a TV may use a third-party network module). Model/identity remains separate and is derived from device evidence.
+Optional: run `Update-Vendors.ps1` if allowed by your organization to refresh the per-user registry in `%LOCALAPPDATA%\CoreyNet\oui.csv`. Restart CoreyNet to reload it. No recompilation is required. The application loads the bundled snapshot first, then a portable `oui.csv` next to the application if present, then the per-user override. Existing six-digit local files remain compatible. Local entries override matching prefixes; a more specific prefix still wins.
+
+No vendor requests occur during scanning. A MAC vendor is the address-block assignee, not necessarily the device brand (for example, a TV may use a third-party network module). Model/identity remains separate and is derived from device evidence. Locally administered MAC addresses remain labeled as such.
 
 ## Privacy and limitations
 

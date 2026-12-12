@@ -37,3 +37,4 @@ local-data/
 *.key
 # Explicit tracked config exceptions, if added later
 !global.json
+!Assets/ieee-oui.csv
