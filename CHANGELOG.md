@@ -2,6 +2,9 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.4 — application branding
+- Added an original multi-resolution Windows application icon (16–256 px), with editable SVG source. Embedded in the executable and WPF main window. No discovery or profile changes.
+
 ## v0.8.4 — optional duplicate IP detection
 - Optional, default-off repeat fresh ARP resolution of observed dynamic neighbors, three attempts per eligible IP with eight concurrent targets.
 - Separate IP conflict and evidence columns, MAC/vendor observations, red possible-conflict highlighting, filtering, clipboard and CSV export. A single changed MAC is marked separately; skipped/incomplete checks are visible.
