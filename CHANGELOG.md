@@ -2,6 +2,11 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.5 — offline vendor accuracy and adapter link status
+- IEEE MA-L, MA-M and MA-S registry updater; validates all three downloads before writing the combined registry. Longest-prefix lookup (36, 28, 24 bits); compatible with existing six-digit files. Local registry takes precedence, no online lookup while scanning.
+- Title bar shows the selected scanner adapter and Windows-reported link speed, refreshed on selection and the existing local status timer. Read-only; no adapter settings changed and no throughput test.
+- MAC assignees are not guaranteed product manufacturers; device-advertised identity remains separate. Windows runtime and updated registry download still need field verification.
+
 ## v0.8.4 — application branding
 - Added an original multi-resolution Windows application icon (16–256 px), with editable SVG source. Embedded in the executable and WPF main window. No discovery or profile changes.
 

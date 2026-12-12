@@ -112,7 +112,36 @@ public static partial class Net {
  }
  static readonly Lazy<Dictionary<string,string>> vendors=new(LoadVendors);
  public static int VendorCount=>vendors.Value.Count;
- static Dictionary<string,string> LoadVendors(){var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);try{var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CoreyNet");Directory.CreateDirectory(root);var local=Path.Combine(root,"oui.csv");using var stream=typeof(Net).Assembly.GetManifestResourceStream("CoreyNet.oui.csv");if(stream!=null){using var r=new StreamReader(stream);var data=r.ReadToEnd();foreach(var line in data.Split('\n'))AddVendor(d,line);if(d.Count>1000&&!File.Exists(local))File.WriteAllText(local,data);}if(File.Exists(local))foreach(var line in File.ReadLines(local))AddVendor(d,line);var path=Path.Combine(AppContext.BaseDirectory,"oui.csv");if(File.Exists(path)){var external=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);foreach(var line in File.ReadLines(path))AddVendor(external,line);foreach(var kv in external)d[kv.Key]=kv.Value;if(external.Count>1000)File.Copy(path,local,true);}}catch{}return d;}
- static void AddVendor(Dictionary<string,string> d,string line){var v=line.Split(',',3);if(v.Length<2)return;string key=v[0].TrimStart('\uFEFF').Replace(":","").Replace("-","").Trim();if(key.Length==6&&key.All(Uri.IsHexDigit))d[key]=v[1].Trim().Trim('"');}
- public static string Vendor(string mac){try{if(mac.Length<8)return "";string key=mac.Replace(":","");if((Convert.ToByte(key[..2],16)&2)!=0)return "Locally administered";return vendors.Value.TryGetValue(key[..6],out var n)?n:"Unknown";}catch{return "";}}
+ static Dictionary<string,string> LoadVendors(){
+  var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+  void ReadFile(string path){try{if(File.Exists(path))foreach(var line in File.ReadLines(path))AddVendor(d,line);}catch{}}
+  try{using var stream=typeof(Net).Assembly.GetManifestResourceStream("CoreyNet.oui.csv");if(stream!=null){using var reader=new StreamReader(stream);string? line;while((line=reader.ReadLine())!=null)AddVendor(d,line);}}catch{}
+  ReadFile(Path.Combine(AppContext.BaseDirectory,"oui.csv"));
+  // Local registry takes precedence over embedded/portable copies.
+  ReadFile(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CoreyNet","oui.csv"));
+  return d;
+ }
+ static void AddVendor(Dictionary<string,string> d,string line){
+  int comma=line.IndexOf(',');if(comma<0)return;
+  string key=line[..comma].TrimStart('\uFEFF').Replace(":","").Replace("-","").Trim();
+  string name=line[(comma+1)..].Trim().Trim('"');
+  if((key.Length is 6 or 7 or 9)&&key.All(Uri.IsHexDigit)&&name!="")d[key]=name;
+ }
+ public static string Vendor(string mac){
+  try{if(!ValidMac(mac))return "";string key=mac.Replace(":","").Replace("-","");
+   if((Convert.ToByte(key[..2],16)&2)!=0)return "Locally administered";
+   var db=vendors.Value;
+   foreach(int length in new[]{9,7,6})if(db.TryGetValue(key[..length],out var name))return name;
+   return "Unknown";
+  }catch{return "";}
+ }
+ public static string AdapterLinkLabel(Adapter a){
+  try{
+   var nic=NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n=>n.Id==a.Id);
+   if(nic==null||nic.OperationalStatus!=OperationalStatus.Up)return a.Name+" · Disconnected";
+   long speed=nic.Speed;if(speed<=0||speed==long.MaxValue)return a.Name+" · Link speed unavailable";
+   string rate=speed>=1000000000?FormattableString.Invariant($"{speed/1000000000d:0.##} Gbps"):speed>=1000000?FormattableString.Invariant($"{speed/1000000d:0.##} Mbps"):FormattableString.Invariant($"{speed/1000d:0.##} kbps");
+   return a.Name+" · "+rate+" link";
+  }catch{return a.Name+" · Link speed unavailable";}
+ }
 }

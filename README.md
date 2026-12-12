@@ -1,16 +1,17 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.4**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.5**.
 
 ## Features
 
 - Local IPv4 subnet scanning with ARP, ICMP, TCP, DNS, NetBIOS, mDNS and SSDP discovery; optional deep lookup, extra ARP sweep and port scanning. Automatic targeted verification retries observed, unconfirmed devices with ICMP and TCP; fresh Windows neighbor resolution is attempted for eligible local IPv4 cache entries.
 - Optional **Check duplicate IPs**: three fresh Windows ARP resolutions per eligible discovered device, with distinct MAC evidence, vendor labels, red conflict highlighting and CSV export. Off by default; no packet capture driver, no profile changes.
-- Offline MAC vendor lookup (optional IEEE MA-L registry), device identification, aliases, filtering and CSV export.
+- Offline MAC vendor lookup (optional IEEE MA-L, MA-M and MA-S registries; longest-prefix match), device identification, aliases, filtering and CSV export.
 - Live results, evidence and reachability states, configurable temporary retention and visibility filters. Online indicates an IP-layer response or the local adapter. ARP reachable indicates fresh link-layer resolution (proxy ARP is possible), not IP-layer connectivity. Cached observations are not proof of live connectivity. The targeted Windows API flushes only the matching neighbor entry; it skips gateways and permanent/unknown neighbor entries. Permission or API failures leave the result unconfirmed.
 - Independent Ethernet-first static/DHCP profile manager; optional elevation, confirmation and Windows Settings fallback when disconnected.
 - ICMP monitoring with latency, loss, dropout statistics and exportable event logs.
 - Local project inventories, comparisons, basic IPv4 planning and network diagnostics.
+- Read-only selected adapter link speed in the title bar, refreshed using local Windows interface information (not an internet speed test).
 - Blue-gray/light themes, adjustable text and saved column layouts.
 
 ## Duplicate IP checks
@@ -50,7 +51,9 @@ Compare the result with the digest in the original GitHub Actions run summary an
 
 ## Optional offline vendor database
 
-Run `Update-Vendors.ps1` from the source directory if allowed by your organization, then build, or use an existing compatible `oui.csv` in `%LOCALAPPDATA%\CoreyNet`. The registry is not included in this repository. No vendor requests occur during scanning. MAC vendor names can identify a component manufacturer rather than the actual device brand.
+Run `Update-Vendors.ps1` from the source directory if allowed by your organization. It downloads the three public IEEE MAC registries (24-, 28- and 36-bit prefixes), validates them before replacing the local database, and saves a build-directory copy for optional embedding. Restart CoreyNet to reload the database; rebuilding is not necessary for the local update. Existing six-digit `oui.csv` files remain compatible. The most specific registered prefix wins. Locally administered MAC addresses remain labeled as such.
+
+Registry files are not distributed in this repository. No vendor requests occur during scanning. A MAC vendor is the address-block assignee, not necessarily the device brand (for example, a TV may use a third-party network module). Model/identity remains separate and is derived from device evidence.
 
 ## Privacy and limitations
 
@@ -58,6 +61,6 @@ No telemetry or cloud dependency is implemented. Preferences, saved IP profiles 
 
 ## Status
 
-Development preview: v0.8.4 adds optional duplicate-IP verification. Conflict detection requires controlled field testing with two devices sharing an IP. The v0.8.3 discovery engine remains unchanged. The preceding v0.8.2 retention correction was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
+Development preview: v0.8.5 adds longer MAC prefix matching and read-only link speed. v0.8.4 added optional duplicate-IP verification. Conflict detection requires controlled field testing with two devices sharing an IP. The v0.8.3 discovery engine remains unchanged. The preceding v0.8.2 retention correction was reported working in local testing. Full AV interoperability and network-transition/expiration edge cases still need field validation. The automated Windows build checks compilation, not real network behavior.
 
 See [development history](CHANGELOG.md) for implementation notes and limitations. Licensed under the [MIT License](LICENSE).
