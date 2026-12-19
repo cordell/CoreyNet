@@ -2,6 +2,10 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.7-dev5 — Grid tooltip polish
+- Suppress empty and whitespace-only hover tooltips in the Scanner and Monitor grids.
+- Preserve full-text tooltips for populated cells, including after grid cell reuse. No changes to scans, diagnostics, identity rules, port presets or target dropdown behavior. Windows UI verification pending.
+
 ## v0.8.7-dev4 — Target dropdown polish
 - Prefer left-aligned placement below the Tools Target IPv4 input; use above-left when necessary and allow screen-edge adjustment.
 - Bound the popup width, wrap long identity labels, and expose the full label on hover. Keep reachability and identity qualifiers visible.

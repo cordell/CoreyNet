@@ -1,6 +1,6 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.7-dev4**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.7-dev5**.
 
 ## Features
 
@@ -12,7 +12,7 @@ A local-first Windows network toolkit for professional AV commissioning. Built w
 - ICMP monitoring with latency, loss, dropout statistics and exportable event logs.
 - Local project inventories, comparisons, basic IPv4 planning and network diagnostics.
 - Read-only selected adapter link speed in the title bar, refreshed using local Windows interface information (not an internet speed test).
-- Blue-gray/light themes, adjustable text and saved column layouts.
+- Blue-gray/light themes, adjustable text, saved column layouts and full-text hover tooltips on nonblank grid cells.
 
 ## Local device identification
 
