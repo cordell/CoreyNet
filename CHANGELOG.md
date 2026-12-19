@@ -2,6 +2,32 @@
 
 Historical notes are preserved below. Later releases supersede earlier limitations and workflows. See README.md for current instructions.
 
+## v0.8.7-dev4 — Target dropdown polish
+- Prefer left-aligned placement below the Tools Target IPv4 input; use above-left when necessary and allow screen-edge adjustment.
+- Bound the popup width, wrap long identity labels, and expose the full label on hover. Keep reachability and identity qualifiers visible.
+- Apply only to the Tools target selector; numeric IP selection and all scanner, diagnostic and transmission logic are unchanged. Windows UI verification pending.
+
+## v0.8.7-dev3 — Target dropdown identity fallback
+- Label current-scan targets with hostname first, then model/identity, then MAC vendor, then IP alone.
+- Preserve model evidence qualifiers and unconfirmed status; skip generic unknown and locally administered vendor labels.
+- Richer labels are display-only; the editable target and command destination remain the numeric IPv4 address.
+- No scanner engine, discovery, identification or command transmission changes. Windows build and UI verification pending.
+
+## v0.8.7-dev2 — Tools usability and diagnostics
+- Editable current-scan IP target dropdown with hostname/status labels; exclude saved and historical rows.
+- Permanent command-sender hint and live target/port/protocol preview; never transmit instructional text.
+- Structured four-attempt ICMP summary: only valid destination echo replies count. Report timeout, unreachable and probe errors separately.
+- Explicit themed text-edit context menus and keyboard shortcut labels, in both palettes.
+- No discovery, identity rule, port preset, or network permission changes. Windows build and field testing pending.
+
+## v0.8.7-dev1 — AV identity and commissioning workflow
+- Use existing successful TCP connections as evidence with matching MAC vendors. Distinguish a device family from an exact model or operational role.
+- Expand AV port profile and recognizable hardware model/hostname patterns; keep Legacy, Common and Custom behavior.
+- Retain TCP discovery and targeted verification results even when optional scanning is disabled. TCP refusal is not an open port.
+- Copy identity evidence and CSV include rule priorities and port provenance. Do not carry forward an old identity over competing fresh model clues.
+- Right-click Ping and Traceroute reuse the Tools tab. No new runtime dependencies, listeners, cloud access or automatic command transmission.
+- Development candidate: Windows compilation, offline fixture checks and field regression pending.
+
 ## v0.8.6 - local device identity (development candidate)
 - Preserve distinct SSDP advertisements from both existing searches; retain UPnP manufacturer, model, friendly name, nested device and service evidence.
 - Separate advertised device manufacturer from MAC assignee; evidence-priority classifier distinguishes media renderer from TV and labels heuristics inferred.

@@ -17,6 +17,10 @@ public class Device : System.ComponentModel.INotifyPropertyChanged {
  string _Vendor=""; public string Vendor {get=>_Vendor;set=>Set(ref _Vendor,value);}
  string _Ping=""; public string Ping {get=>_Ping;set=>Set(ref _Ping,value);}
  string _Ports=""; public string Ports {get=>_Ports;set=>Set(ref _Ports,value);}
+ string _DiscoveryPorts=""; public string DiscoveryPorts {get=>_DiscoveryPorts;set=>Set(ref _DiscoveryPorts,value);}
+ string _ScannedPorts=""; public string ScannedPorts {get=>_ScannedPorts;set=>Set(ref _ScannedPorts,value);}
+ public bool PortScanPerformed {get;set;}
+ string _IdentityEvidence=""; public string IdentityEvidence {get=>_IdentityEvidence;set=>Set(ref _IdentityEvidence,value);}
  string _Alias=""; public string Alias {get=>_Alias;set=>Set(ref _Alias,value);}
  string _Room=""; public string Room {get=>_Room;set=>Set(ref _Room,value);}
  string _Notes=""; public string Notes {get=>_Notes;set=>Set(ref _Notes,value);}
@@ -71,10 +75,10 @@ public static partial class Net {
  public static async Task<Device?> Discover(string ip,Adapter a,CancellationToken ct){
   ct.ThrowIfCancellationRequested();
   if(ip==a.IP){var raw=NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n=>n.Id==a.Id)?.GetPhysicalAddress().ToString()??"";var mac=raw.Length==12?string.Join(":",Enumerable.Range(0,6).Select(i=>raw.Substring(i*2,2))):raw;return new Device{IP=ip,MAC=mac,Vendor=Vendor(mac),Ping="0 ms",Evidence="Local adapter",Status="Online"};}
-  var ping=PingIP(ip,850);var tcp=Task.WhenAll(new[]{80,443}.Select(p=>Port(ip,p,a.IP,ct)));await Task.WhenAll(ping,tcp);ct.ThrowIfCancellationRequested();var ms=ping.Result;bool reachable=tcp.Result.Any(x=>x);if(!ms.HasValue&&!reachable)return null;
-  return new Device{IP=ip,Ping=ms.HasValue?$"{ms} ms":"—",Status="Online",Evidence=ms.HasValue?"ICMP":"TCP"};
+  var ping=PingIP(ip,850);var tcp=Task.WhenAll(new[]{80,443}.Select(async p=>(port:p,ok:await Port(ip,p,a.IP,ct))));await Task.WhenAll(ping,tcp);ct.ThrowIfCancellationRequested();var ms=ping.Result;string open=PortEvidence.Format(tcp.Result.Where(x=>x.ok).Select(x=>x.port));bool reachable=open!="";if(!ms.HasValue&&!reachable)return null;
+  return new Device{IP=ip,Ping=ms.HasValue?$"{ms} ms":"—",Status="Online",Evidence=ms.HasValue?"ICMP":"TCP",Ports=open,DiscoveryPorts=open};
  }
- public record Verification(long? Ping,string Evidence,string MAC,string NeighborState,bool ArpAttempted,uint ArpError);
+ public record Verification(long? Ping,string Evidence,string MAC,string NeighborState,bool ArpAttempted,uint ArpError,string DiscoveryPorts="");
  // A refusal is a network response, not an open port. Keep the port scanner unchanged.
  static async Task<string> VerifyTcp(string ip,int port,string source,CancellationToken ct){
   try{using var client=new TcpClient(new IPEndPoint(IPAddress.Parse(source),0));using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(1400);await client.ConnectAsync(IPAddress.Parse(ip),port,timeout.Token);return "TCP response";}
@@ -83,23 +87,24 @@ public static partial class Net {
  }
  public static async Task<Verification> Verify(string ip,Adapter a,bool freshArp,CancellationToken ct){
   ct.ThrowIfCancellationRequested();
-  var ping=PingIP(ip,1600);var tcp=Task.WhenAll(new[]{80,443}.Select(p=>VerifyTcp(ip,p,a.IP,ct)));
+  var ping=PingIP(ip,1600);var tcp=Task.WhenAll(new[]{80,443}.Select(async p=>(port:p,result:await VerifyTcp(ip,p,a.IP,ct))));
   await Task.WhenAll(ping,tcp);ct.ThrowIfCancellationRequested();
-  if(ping.Result is long ms)return new(ms,"ICMP retry","","",false,0);
-  var response=tcp.Result.FirstOrDefault(x=>x=="TCP response")??tcp.Result.FirstOrDefault(x=>x!="");
-  if(response!=null)return new(null,response,"","",false,0);
+  string open=PortEvidence.ConfirmedVerificationPorts(tcp.Result);
+  if(ping.Result is long ms)return new(ms,"ICMP retry","","",false,0,open);
+  var response=tcp.Result.Select(x=>x.result).FirstOrDefault(x=>x=="TCP response")??tcp.Result.Select(x=>x.result).FirstOrDefault(x=>x!="");
+  if(response!=null)return new(null,response,"","",false,0,open);
   if(!freshArp)return new(null,"","","",false,0);
   var arp=await Task.Run(()=>FreshArp(ip,a),ct);ct.ThrowIfCancellationRequested();
   return new(null,"",arp.MAC,arp.State,true,arp.Error);
  }
  public static async Task<Device> Identify(Device d,Adapter a,bool deep,bool ports,CancellationToken ct,int[]? selectedPorts=null){
   var dns=Reverse(d.IP);var nb=deep?Nbns(d.IP,a.IP,ct):Task.FromResult("");var md=deep?Mdns(d.IP,a.IP,ct):Task.FromResult("");
-  var checks=selectedPorts??new[]{80,443,22,23,445,554,8080,8443,1702,2202,41794};
+  var checks=selectedPorts??PortFingerprints.LegacyPorts();
   var open=Task.WhenAll((ports?checks:Array.Empty<int>()).Select(async p=>(p,ok:await Port(d.IP,p,a.IP,ct))));
   await Task.WhenAll(dns,nb,md,open);ct.ThrowIfCancellationRequested();
   d.Hostname=dns.Result!=""?dns.Result:nb.Result!=""?nb.Result:md.Result;
   d.Method=dns.Result!=""?"DNS":nb.Result!=""?"NetBIOS":md.Result!=""?"mDNS":"";
-  d.Ports=string.Join(", ",open.Result.Where(p=>p.ok).Select(p=>p.p));
+  PortEvidence.RecordScan(d,ports,open.Result.Where(p=>p.ok).Select(p=>p.p));
   if(d.Ports!=""&&d.Status!="Online"){d.Status="Online";d.Evidence="TCP";}if(nb.Result!=""&&d.Status!="Online"){d.Status="Online";d.Evidence="NetBIOS response";}return d;
  }
  // One subnet-wide SSDP request, not one broadcast per IP. Use only names actually

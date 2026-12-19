@@ -12,6 +12,7 @@
     <Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/>
     <Setter Property="Padding" Value="4,3"/>
     <Setter Property="MinHeight" Value="27"/>
+    <Setter Property="ContextMenu" Value="{DynamicResource CNTextEditMenu}"/>
   </Style>
   <Style TargetType="{x:Type Button}">
     <Setter Property="Background" Value="{DynamicResource CNElevated}"/>
@@ -67,6 +68,12 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- Used only by the editable Tools target list. Keep long identities
+       bounded and wrapped so their evidence/status qualifiers stay visible. -->
+  <DataTemplate x:Key="CNToolTargetItem">
+    <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" TextWrapping="Wrap"
+               MaxWidth="400" HorizontalAlignment="Left"/>
+  </DataTemplate>
   <Style TargetType="{x:Type ComboBoxItem}">
     <Setter Property="Foreground" Value="{DynamicResource CNText}"/>
     <Setter Property="Background" Value="{DynamicResource CNSurface}"/>
@@ -105,7 +112,10 @@
               </ToggleButton.Template>
             </ToggleButton>
             <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3" IsHitTestVisible="False"/>
-            <ContentPresenter Margin="8,3,28,3" IsHitTestVisible="False" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+            <ContentPresenter x:Name="SelectionText" Margin="8,3,28,3" IsHitTestVisible="False" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+            <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="4,1,28,1"
+                     BorderThickness="0" Background="Transparent" Padding="4,2" MinHeight="0"
+                     IsReadOnly="{TemplateBinding IsReadOnly}" VerticalContentAlignment="Center"/>
             <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0,0 L 5,5 L 10,0" Stroke="{DynamicResource CNText}" StrokeThickness="1.6" IsHitTestVisible="False"/>
             <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
               <Border Background="{DynamicResource CNSurface}" BorderBrush="{DynamicResource CNEdge}" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
@@ -117,6 +127,10 @@
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource CNAccent}"/></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource CNAccent}"/></Trigger>
             <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource CNAccent}"/></Trigger>
+            <Trigger Property="IsEditable" Value="True">
+              <Setter TargetName="SelectionText" Property="Visibility" Value="Collapsed"/>
+              <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.55"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -178,14 +192,58 @@
     <Setter Property="Width" Value="15"/><Setter Property="Template" Value="{StaticResource CNVerticalScroll}"/>
     <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="15"/><Setter Property="Template" Value="{StaticResource CNHorizontalScroll}"/></Trigger></Style.Triggers>
   </Style>
-  <Style TargetType="{x:Type ContextMenu}"><Setter Property="Background" Value="{DynamicResource CNSurface}"/><Setter Property="Foreground" Value="{DynamicResource CNText}"/><Setter Property="BorderBrush" Value="{DynamicResource CNEdge}"/><Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/></Style>
+  <Style x:Key="CNContextMenuStyle" TargetType="{x:Type ContextMenu}">
+    <Setter Property="Background" Value="{DynamicResource CNSurface}"/>
+    <Setter Property="Foreground" Value="{DynamicResource CNText}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource CNEdge}"/>
+    <Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="{x:Type ContextMenu}">
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="2" SnapsToDevicePixels="True">
+          <ScrollViewer Focusable="False" CanContentScroll="True" MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          </ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource CNContextMenuStyle}"/>
   <Style TargetType="{x:Type MenuItem}">
-    <Setter Property="Background" Value="{DynamicResource CNSurface}"/><Setter Property="Foreground" Value="{DynamicResource CNText}"/><Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/>
+    <Setter Property="Background" Value="{DynamicResource CNSurface}"/>
+    <Setter Property="Foreground" Value="{DynamicResource CNText}"/>
+    <Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type MenuItem}">
-      <Border x:Name="MenuFace" Background="{TemplateBinding Background}" Padding="6,5"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock x:Name="Check" Text="✓" Foreground="{DynamicResource CNAccent}" Visibility="Hidden" VerticalAlignment="Center"/><ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/></Grid></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuFace" Property="Background" Value="{DynamicResource CNSelected}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="MenuFace" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers>
+      <Border x:Name="MenuFace" Background="{TemplateBinding Background}" Padding="6,5">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock x:Name="Check" Text="✓" Foreground="{DynamicResource CNAccent}" Visibility="Hidden" VerticalAlignment="Center"/>
+          <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="16,0,3,0" Foreground="{DynamicResource CNText}" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuFace" Property="Background" Value="{DynamicResource CNSelected}"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="MenuFace" Property="Opacity" Value="0.6"/></Trigger>
+      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <Style TargetType="{x:Type Separator}">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Separator}">
+      <Border Height="1" Margin="5,3" Background="{DynamicResource CNEdge}"/>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- Explicit per-textbox context menu: standard routed editing commands,
+       but our palette and template instead of the OS default popup. -->
+  <ContextMenu x:Key="CNTextEditMenu" x:Shared="False" Style="{StaticResource CNContextMenuStyle}">
+    <MenuItem Header="Undo" InputGestureText="Ctrl+Z" Command="{x:Static ApplicationCommands.Undo}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    <MenuItem Header="Redo" InputGestureText="Ctrl+Y" Command="{x:Static ApplicationCommands.Redo}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    <Separator/>
+    <MenuItem Header="Cut" InputGestureText="Ctrl+X" Command="{x:Static ApplicationCommands.Cut}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    <MenuItem Header="Copy" InputGestureText="Ctrl+C" Command="{x:Static ApplicationCommands.Copy}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    <MenuItem Header="Paste" InputGestureText="Ctrl+V" Command="{x:Static ApplicationCommands.Paste}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+    <MenuItem Header="Select all" InputGestureText="Ctrl+A" Command="{x:Static ApplicationCommands.SelectAll}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+  </ContextMenu>
   <Style TargetType="{x:Type ToolTip}"><Setter Property="Background" Value="{DynamicResource CNSurface}"/><Setter Property="Foreground" Value="{DynamicResource CNText}"/><Setter Property="BorderBrush" Value="{DynamicResource CNEdge}"/><Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/><Setter Property="Padding" Value="6"/></Style>
   <Style TargetType="{x:Type DataGridCell}">
     <Setter Property="Foreground" Value="{DynamicResource CNText}"/><Setter Property="FontSize" Value="{DynamicResource CNFontSize}"/><Setter Property="Padding" Value="4,1"/>

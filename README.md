@@ -1,6 +1,6 @@
 # CoreyNet
 
-A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.6**.
+A local-first Windows network toolkit for professional AV commissioning. Built with C# and WPF on .NET 8. Current development baseline: **v0.8.7-dev4**.
 
 ## Features
 
@@ -17,6 +17,50 @@ A local-first Windows network toolkit for professional AV commissioning. Built w
 ## Local device identification
 
 Deep hostname lookup also retains distinct SSDP service responses (up to 32 per peer across the existing two searches), parses the root device and embedded UPnP device descriptions, and retains manufacturer, model, friendly name and service evidence. Device manufacturer is separate from MAC vendor. Device type heuristics are explicitly labeled inferred; standard advertised roles are reported as roles, not guaranteed physical product types. Conflicting evidence can leave the type unknown. Right-click Copy identity evidence for inspection. At most one same-peer, on-subnet HTTP description GET is made per discovered device, using the existing time and size bounds. No new discovery requests, cloud identification, telemetry or dependencies were introduced. DNS-SD service browsing is deferred. Identity strings are untrusted device-supplied evidence, not authenticated manufacturer claims.
+
+## AV port fingerprints (development candidate)
+
+The optional AV port profile now covers verified TCP service numbers for
+Q-SYS, Crestron, Shure, Symetrix, Biamp, Extron and Lightware. A matching MAC
+vendor and open TCP port may suggest a device family, but not an exact
+product or active role. Model and live hostname fingerprints take precedence.
+Ports includes successful TCP reachability probes (80/443) even when Scan
+ports is disabled. Copy identity evidence and CSV include probe provenance
+and rule priorities. Legacy, Common, Custom and the discovery request budget
+are unchanged; the expanded AV profile is opt-in and can take longer.
+Right-click a scanner row to Ping or Traceroute using the existing Tools tab.
+See [AV-FINGERPRINTS.md](AV-FINGERPRINTS.md) for evidence sources and limits.
+This candidate needs Windows compilation, offline fixture checks and field testing.
+
+## Tools workflow (dev4)
+
+Target IPv4 is editable. Click in the field or use its arrow to choose a
+numerically sorted address from the current scan. Labels prefer hostname,
+then model/identity (including its existing qualifiers), then MAC vendor
+(explicitly labeled), then IP alone. Blank or generic unknown vendor values
+are omitted. Unconfirmed status remains visible. The list ignores scanner visibility
+filters and excludes retained history and saved/unverified inventory.
+The target dropdown prefers left alignment below the field, with a maximum
+width of 440 device-independent pixels. Long labels wrap, retain their full
+text on hover, and scroll vertically; WPF may reposition the popup at a
+monitor edge to keep it visible. Other dropdowns are unchanged.
+Manually entered IPv4 addresses remain supported; selection never sends
+a command by itself.
+
+The command sender includes a persistent instructional label inside its
+field and a live TCP/UDP destination label beside Send. Only the editable
+ASCII/HEX text (plus the selected ASCII terminator) is transmitted.
+The target and protocol are captured once when Send is clicked.
+As before, Tools ping, traceroute and command sending use Windows routing;
+the explicit TCP test uses the selected Scanner adapter. Only run
+diagnostics or send commands to authorized devices.
+
+Tools Ping uses four structured .NET ICMP status results instead of native
+ping.exe aggregate statistics. Unreachable and timeout replies do not count
+as successful echoes. No successful echoes means reachability is unconfirmed,
+not necessarily that a device is offline. Cut, Copy, Paste, Undo, Redo and
+Select all use themed menus in both palettes. The UI changes need Windows
+build and interaction testing; the scanner engine is unchanged.
 
 ## Duplicate IP checks
 

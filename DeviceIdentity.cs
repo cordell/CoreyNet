@@ -32,25 +32,7 @@ public sealed class AdvertisementSet {
 public record DeviceDescription(string Manufacturer, string Model, string FriendlyName, string Evidence);
 
 public static class DeviceIdentity {
-    static readonly (string Pattern, string Type)[] ModelRules = {
-        (@"\bmxa[- ]?(?:910|920|925|710|310)\b", "Microphone"),
-        (@"\b(?:p300|tesira|dmp[- ]?(?:64|128)|core[- ]?(?:24f|110f|8[- ]?flex))\b", "Audio DSP"),
-        (@"\b(?:ipcp(?:[- ]pro)?|rmc4|cp4n?|dmps|mc4-r)\b", "AV control processor"),
-        (@"\b(?:m4250|m4300|m4350|catalyst|c1300)\b", "Network switch"),
-        (@"\b(?:nav[- ]e[- ]?\d+|mxnet[- ]enc(?:oder)?|enc[- ]\d+)\b", "Encoder"),
-        (@"\b(?:nav[- ]sd|mxnet[- ]dec(?:oder)?|dec[- ]\d+)\b", "Decoder"),
-        (@"\b(?:nvidia[- ]shield|shield[- ]?(?:android[- ]?)?tv)\b", "Media player"),
-        (@"\b(?:aquos|bravia|roku[- ]tv|smart[- ]tv)\b", "TV"),
-        (@"\b(?:easyip|onvif|network[- ]camera|ip[- ]camera|ptz[- ]camera)\b", "Camera"),
-        (@"\b(?:doorbell)\b", "Doorbell"),
-        (@"\b(?:thermostat)\b", "Thermostat"),
-        (@"\b(?:rs300|r7000|readyshare|router)\b", "Router"),
-        (@"\b(?:room[- ]bar(?:[- ]pro)?|room[- ]kit|rally[- ]bar|poly[- ]studio|studio[- ]x(?:30|50|52|70))\b", "AV conferencing"),
-        (@"\b(?:tsc[- ]?(?:50|70|80|101|116)\w*|tsw[- ]?\d+)\b", "AV touch panel"),
-        (@"\b(?:cx[- ]q|mpa[- ]4x500)\b", "Audio amplifier"),
-        (@"\b(?:ulx[- ]?d|slx[- ]?d|qlx[- ]?d|glx[- ]?d)\b", "Wireless microphone system")
-    };
-    static bool Match(string value, string pattern) {
+    internal static bool Match(string value, string pattern) {
         try { return Regex.IsMatch(value, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50)); }
         catch (RegexMatchTimeoutException) { return false; }
     }
@@ -61,43 +43,71 @@ public static class DeviceIdentity {
         // Scores are evidence priorities, NOT statistical confidence percentages.
         // Repeated packets cannot inflate a score; MAC assignee alone never proves a product.
         var candidates = new Dictionary<string, (int Score, bool Advertised)>(StringComparer.Ordinal);
-        void Offer(string type, int score, bool advertised = false) {
+        var evidence = new List<string>();
+        var modelTokens = new List<(string Type, int Score, string Token)>();
+        void Offer(string type, int score, bool advertised = false, string reason = "") {
+            string line = $"{type} [{score}]" + (reason=="" ? " — identity/role heuristic" : " — "+reason);
+            if(!evidence.Contains(line)) evidence.Add(line);
             if (candidates.TryGetValue(type, out var old))
                 candidates[type] = (Math.Max(score, old.Score), advertised || old.Advertised);
             else candidates[type] = (score, advertised);
         }
+        // Reclassification must not consume its own inferred or historical model.
+        if (d.Model.EndsWith(" (inferred)", StringComparison.Ordinal)) d.Model="";
         string facts = d.Advertised;
-        string identity = (d.Model + " " + facts).Replace('_', ' ');
+        string identity = ((d.Model.EndsWith(" (last known)", StringComparison.Ordinal) ? "" : d.Model) + " " + facts).Replace('_', ' ');
         string hostname = d.Method == "Cached" ? "" : d.Hostname.Replace('_', ' ');
         string vendor = d.Vendor;
-        foreach (var rule in ModelRules) {
-            if (Match(identity, rule.Pattern)) Offer(rule.Type, 90);
-            else if (Match(hostname, rule.Pattern)) Offer(rule.Type, 75);
+        string context = vendor + " " + d.Manufacturer + " " + identity + " " + hostname;
+        foreach (var rule in ModelFingerprints.Rules) {
+            if(rule.Context!="" && !Match(context,rule.Context)) continue;
+            var foundTokens=rule.Tokens(identity);
+            int score=90;
+            string source="advertised/model";
+            if(foundTokens.Length==0) {foundTokens=rule.Tokens(hostname);score=75;source="live hostname";}
+            if(foundTokens.Length==0) continue;
+            // Generic Tesira name is only a family clue; don't compete with a
+            // specific SERVER-IO, FORTE or EX-IO identity.
+            if(rule.Type=="Tesira audio device") score=50;
+            foreach(string token in foundTokens) {
+                Offer(rule.Type,score,false,source+" token: "+Clean(token));
+                if(rule.InferModel) modelTokens.Add((rule.Type,score,Clean(token)));
+            }
         }
+        foreach(var hit in PortFingerprints.Find(vendor,d.Ports))
+            Offer(hit.Rule.Type,hit.Rule.Priority,false,"MAC vendor "+Clean(vendor)+" + TCP "+PortEvidence.Format(hit.Ports)+" (consistent with "+hit.Rule.Service+"; protocol unverified)");
         // Display names are product clues, not authenticated physical identity.
         // Prefer a recognizable display name over a generic MediaRenderer role.
-        if (Match(identity, DisplayNamePattern)) Offer("TV", 95);
-        else if (Match(hostname, DisplayNamePattern)) Offer("TV", 75);
+        if (Match(identity, DisplayNamePattern)) Offer("TV", 95,false,"display brand + product token in advertised/model text");
+        else if (Match(hostname, DisplayNamePattern)) Offer("TV", 75,false,"display brand + product token in live hostname");
         // A MediaRenderer is a role, not proof of a television.
-        if (Match(facts, @":device:MediaRenderer:\d+")) Offer("Media renderer", 65, true);
-        if (Match(facts, @":device:MediaServer:\d+")) Offer("Media server", 65, true);
-        if (Match(facts, @":device:InternetGatewayDevice:\d+")) Offer("Router", 85, true);
-        if (Match(facts, @":device:(?:DigitalSecurityCamera|NetworkCamera):\d+")) Offer("Camera", 85, true);
-        if (Match(facts, @":service:(?:AVTransport|RenderingControl):\d+|\bDLNA[- ]renderer\b")) Offer("Media renderer", 55);
-        if (Match(identity + " " + hostname, @"\bandroid(?:[ .-]|$)")) Offer("Android device", 45);
-        if (Match(identity + " " + hostname, @"\b(?:windows|workstation)\b")) Offer("Computer", 45);
+        if (Match(facts, @":device:MediaRenderer:\d+")) Offer("Media renderer", 65, true,"UPnP MediaRenderer device role");
+        if (Match(facts, @":device:MediaServer:\d+")) Offer("Media server", 65, true,"UPnP MediaServer device role");
+        if (Match(facts, @":device:InternetGatewayDevice:\d+")) Offer("Router", 85, true,"UPnP InternetGatewayDevice role");
+        if (Match(facts, @":device:(?:DigitalSecurityCamera|NetworkCamera):\d+")) Offer("Camera", 85, true,"UPnP camera device role");
+        if (Match(facts, @":service:(?:AVTransport|RenderingControl):\d+|\bDLNA[- ]renderer\b")) Offer("Media renderer", 55,false,"AVTransport/RenderingControl or DLNA renderer clue");
+        if (Match(identity + " " + hostname, @"\bandroid(?:[ .-]|$)")) Offer("Android device", 45,false,"Android identity token");
+        if (Match(identity + " " + hostname, @"\b(?:windows|workstation)\b")) Offer("Computer", 45,false,"Windows/workstation identity token");
         // Restore the 0.8.5 combined vendor + hostname fallback. No exact model claim.
-        if (Match(vendor, @"\bnvidia\b") && Match(identity + " " + hostname, @"\bandroid\b")) Offer("Media player", 75);
-        if (Match(vendor, @"\bnest labs\b")) Offer("Smart home", 35);
-        if (Match(vendor, @"\bespressif\b")) Offer("IoT", 35);
-        if (Match(vendor, @"\bai-link\b")) Offer("Networked device", 25);
+        if (Match(vendor, @"\bnvidia\b") && Match(identity + " " + hostname, @"\bandroid\b")) Offer("Media player", 75,false,"NVIDIA MAC vendor + Android identity token");
+        if (Match(vendor, @"\bnest labs\b")) Offer("Smart home", 35,false,"Nest Labs MAC vendor");
+        if (Match(vendor, @"\bespressif\b")) Offer("IoT", 35,false,"Espressif MAC vendor");
+        if (Match(vendor, @"\bai-link\b")) Offer("Networked device", 25,false,"AI-Link MAC vendor");
         var ranked = candidates.OrderByDescending(x => x.Value.Score).ThenBy(x => x.Key, StringComparer.Ordinal).ToArray();
         d.DeviceType = ranked.Length == 0 || (ranked.Length > 1 && ranked[0].Value.Score - ranked[1].Value.Score < 10)
             ? "" : ranked[0].Key + (ranked[0].Value.Advertised ? "" : " (inferred)");
-        // Preserve existing inferred-model behavior, but never replace an advertised model.
-        if (d.Model == "") {
-            foreach (var model in new[] { "MXA920", "MXA910", "MXA925", "MXA710", "MXA310", "P300", "Core 24f", "Core 110f", "Core 8 Flex", "M4250", "M4300", "M4350", "RS300", "SHIELD TV", "EasyIP 30", "Tesira X400", "IPCP Pro", "RMC4" }) {
-                if (Match(identity + " " + hostname, @"\b" + Regex.Escape(model) + @"\b")) { d.Model = model + " (inferred)"; break; }
+        d.IdentityEvidence=string.Join(" | ",evidence);
+        if(ranked.Length>1 && ranked[0].Value.Score-ranked[1].Value.Score<10)
+            d.IdentityEvidence+=(evidence.Count==0?"":" | ")+"Conflicting leading candidates; type withheld";
+        // Only a unique best token for the winning type can populate an empty model.
+        if(d.Model=="" && d.DeviceType!="" && ranked.Length>0) {
+            var tokens=modelTokens.Where(x=>x.Type==ranked[0].Key).ToArray();
+            if(tokens.Length>0) {
+                int best=tokens.Max(x=>x.Score);
+                var distinct=tokens.Where(x=>x.Score==best).Select(x=>x.Token).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                // Prefer a complete token (Tesira SERVER-IO vs SERVER-IO).
+                var complete=distinct.Where(x=>!distinct.Any(y=>y.Length>x.Length && y.Contains(x,StringComparison.OrdinalIgnoreCase))).ToArray();
+                if(complete.Length==1) d.Model=complete[0]+" (inferred)";
             }
         }
     }
@@ -167,7 +177,13 @@ public static class DeviceIdentity {
         Fact("IP", d.IP); Fact("Reachability", d.Status); Fact("Reachability evidence", d.Evidence);
         Fact("MAC", d.MAC); Fact("MAC vendor", d.Vendor);
         if (d.Hostname != "") Fact("Hostname" + (d.Method == "" ? "" : " (" + d.Method + ")"), d.Hostname);
-        Fact("Open TCP ports (if scanned)", d.Ports);
+        Fact("Open TCP ports observed", d.Ports);
+        Fact("Discovery / verification open TCP ports", d.DiscoveryPorts);
+        if(d.PortScanPerformed) Fact("Optional port scan open TCP ports",d.ScannedPorts==""?"None confirmed":d.ScannedPorts);
+        else Fact("Optional port scan","Not performed or not recorded");
+        Fact("Classification evidence (priority, not probability)",d.IdentityEvidence);
+        if((d.Status is "Previously seen" or "Saved / unverified") || d.RetentionState=="History")
+            Fact("Observation warning","Identity and port evidence are historical, not a current result");
         Fact("Device manufacturer result", d.Manufacturer); Fact("Model / identity result", d.Model);
         Fact("Device type result", d.DeviceType == "" ? "Unknown" : d.DeviceType);
         Fact("SSDP / UPnP evidence", d.Advertised == "" ? "None collected" : d.Advertised);
